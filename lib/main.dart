@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const MaterialApp(home: TodoApp()));
+}
+
+class TodoApp extends StatefulWidget {
+  const TodoApp({super.key});
+
+  @override
+  State<TodoApp> createState() => _TodoAppState();
+}
+
+class _TodoAppState extends State<TodoApp> {
+  // 1. KUMANDAYI TANIMLA
+  // Bu nesne, Text kutusunun içindeki yazıyı tutar.
+  TextEditingController t1 = TextEditingController();
+
+  // 2. LİSTE TANIMLA
+  // Yapılacakları bu sepette biriktireceğiz.
+  List<String> alisverisListesi = [];
+
+  // 3. EKLEME FONKSİYONU
+  void elemanEkle() {
+    setState(() {
+      // Kumandanın içindeki yazıyı (.text) al, listeye ekle
+      alisverisListesi.add(t1.text);
+
+      // Ekleme bitince kutuyu temizle
+      t1.clear();
+    });
+  }
+
+  // 4. Silme FONKSİYONU
+  void elemanSil(int index) {
+    setState(() {
+      alisverisListesi.removeAt(index);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Alışveriş Listesi"),
+        backgroundColor: Colors.orange,
+      ),
+      body: Column(
+        children: [
+          // --- VERİ GİRİŞ ALANI ---
+          Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: TextField(
+              controller: t1, // Kumandayı kutuya bağladık!
+              decoration: const InputDecoration(
+                hintText: "Ne alacaksın?", // Silik ipucu yazısı
+                border: OutlineInputBorder(), // Çerçeve
+              ),
+            ),
+          ),
+
+          // --- EKLEME BUTONU ---
+          ElevatedButton(
+            onPressed: elemanEkle, // Fonksiyonu çağır
+            child: const Text("Listeye Ekle"),
+          ),
+
+          // --- LİSTE GÖSTERİM ALANI ---
+          Expanded(
+            // Expanded: "Ekranda kalan boş yerin tamamını bana ver" demektir.
+            child: ListView.builder(
+              // itemCount: Listede kaç eleman varsa o kadar kutu çizeceğim diyor.
+              itemCount: alisverisListesi.length,
+
+              // itemBuilder: Bu bir FABRİKADIR. Her eleman için tek tek çalışır.
+              // context: Standart bilgi.
+              // index: O an kaçıncı elemanı çiziyoruz? (0, 1, 2...)
+              itemBuilder: (context, index) {
+                // return: Her bir satır için ne çizeyim?
+                return Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 5,
+                  ),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colors.orange.shade100,
+                      child: Text(
+                        "${index + 1}",
+                      ), // Sıra numarası (0'dan başladığı için +1 ekledik)
+                    ),
+                    title: Text(
+                      alisverisListesi[index], // Listeden o sıradaki elemanı alıp yazıyoruz
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      onPressed: () {
+                        // Fonksiyona o anki kutunun numarasını (index) gönderiyoruz
+                        elemanSil(index);
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
