@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'detay_sayfasi.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   runApp(const MaterialApp(home: TodoApp()));
@@ -83,6 +85,21 @@ class _TodoAppState extends State<TodoApp> {
                     vertical: 5,
                   ),
                   child: ListTile(
+                    // --- TIKLAMA ÖZELLİĞİ (YENİ) ---
+                    onTap: () {
+                      // Navigator.push: Yeni sayfayı eskisinin üstüne İT (Push)
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          // Hangi sayfaya gidiyoruz? -> DetaySayfasi
+                          // Yanımıza ne alıyoruz? -> O sıradaki ürünün ismini
+                          builder: (context) => DetaySayfasi(
+                            tiklananUrun: alisverisListesi[index],
+                          ),
+                        ),
+                      );
+                    },
+                    // -------------------------------
                     leading: CircleAvatar(
                       backgroundColor: Colors.orange.shade100,
                       child: Text(
@@ -91,7 +108,12 @@ class _TodoAppState extends State<TodoApp> {
                     ),
                     title: Text(
                       alisverisListesi[index], // Listeden o sıradaki elemanı alıp yazıyoruz
-                      style: const TextStyle(fontSize: 20),
+                      style: GoogleFonts.caveat(
+                        // Veya .lato, .roboto, .pacifico deneyebilirsin
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.deepPurple,
+                      ),
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete, color: Colors.red),
