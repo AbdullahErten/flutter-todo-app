@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'detay_sayfasi.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const MaterialApp(home: TodoApp()));
@@ -22,6 +23,13 @@ class _TodoAppState extends State<TodoApp> {
   // Yapılacakları bu sepette biriktireceğiz.
   List<String> alisverisListesi = [];
 
+  @override
+  void initState() {
+    super.initState();
+    // Uygulama başlarken hafızadaki listeyi yükle!
+    verileriOku();
+  }
+
   // 3. EKLEME FONKSİYONU
   void elemanEkle() {
     setState(() {
@@ -30,6 +38,8 @@ class _TodoAppState extends State<TodoApp> {
 
       // Ekleme bitince kutuyu temizle
       t1.clear();
+
+      verileriKaydet();
     });
   }
 
@@ -37,7 +47,29 @@ class _TodoAppState extends State<TodoApp> {
   void elemanSil(int index) {
     setState(() {
       alisverisListesi.removeAt(index);
+
+      verileriKaydet();
     });
+  }
+
+  // --- VERİLERİ TELEFONA KAYDET ---
+  // Bu fonksiyon listeyi telefonun kalıcı hafızasına yazar.
+  Future<void> verileriKaydet() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('todoListesi', alisverisListesi);
+  }
+
+  // --- VERİLERİ TELEFONDAN OKU ---
+  // Bu fonksiyon uygulama açılınca çalışır, eski listeyi geri getirir.
+  Future<void> verileriOku() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final List<String>? kaydedilenListe = prefs.getStringList('todoListesi');
+
+    if (kaydedilenListe != null) {
+      setState(() {
+        alisverisListesi = kaydedilenListe;
+      });
+    }
   }
 
   @override
