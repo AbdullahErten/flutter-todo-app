@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
-import 'detay_sayfasi.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert'; // JSON işlemleri için şart
+import 'detay_sayfasi.dart';
+// DÜZELTME 1: En garanti import şekli budur (Dosya yolunu gösteriyoruz)
+import 'models/todo.dart';
+// Eğer detay sayfası varsa onu da ekle, yoksa bu satırı sil:
+// import 'detay_sayfasi.dart';
 
 void main() {
   runApp(const MaterialApp(home: TodoApp()));
@@ -15,149 +20,186 @@ class TodoApp extends StatefulWidget {
 }
 
 class _TodoAppState extends State<TodoApp> {
-  // 1. KUMANDAYI TANIMLA
-  // Bu nesne, Text kutusunun içindeki yazıyı tutar.
   TextEditingController t1 = TextEditingController();
-
-  // 2. LİSTE TANIMLA
-  // Yapılacakları bu sepette biriktireceğiz.
-  List<String> alisverisListesi = [];
+  List<Todo> todoListesi = [];
 
   @override
   void initState() {
     super.initState();
-    // Uygulama başlarken hafızadaki listeyi yükle!
     verileriOku();
   }
 
-  // 3. EKLEME FONKSİYONU
-  void elemanEkle() {
-    setState(() {
-      // Kumandanın içindeki yazıyı (.text) al, listeye ekle
-      alisverisListesi.add(t1.text);
-
-      // Ekleme bitince kutuyu temizle
-      t1.clear();
-
-      verileriKaydet();
-    });
-  }
-
-  // 4. Silme FONKSİYONU
-  void elemanSil(int index) {
-    setState(() {
-      alisverisListesi.removeAt(index);
-
-      verileriKaydet();
-    });
-  }
-
-  // --- VERİLERİ TELEFONA KAYDET ---
-  // Bu fonksiyon listeyi telefonun kalıcı hafızasına yazar.
+  // --- KAYDETME VE OKUMA (AYNI) ---
   Future<void> verileriKaydet() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('todoListesi', alisverisListesi);
+    String jsonVerisi = jsonEncode(todoListesi.map((e) => e.toMap()).toList());
+    await prefs.setString('todo_json', jsonVerisi);
   }
 
-  // --- VERİLERİ TELEFONDAN OKU ---
-  // Bu fonksiyon uygulama açılınca çalışır, eski listeyi geri getirir.
   Future<void> verileriOku() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final List<String>? kaydedilenListe = prefs.getStringList('todoListesi');
-
-    if (kaydedilenListe != null) {
+    String? jsonVerisi = prefs.getString('todo_json');
+    if (jsonVerisi != null) {
+      List<dynamic> hamListe = jsonDecode(jsonVerisi);
       setState(() {
-        alisverisListesi = kaydedilenListe;
+        todoListesi = hamListe.map((e) => Todo.fromMap(e)).toList();
       });
     }
+  }
+
+  // --- SİLME (AYNI) ---
+  void elemanSil(int index) {
+    setState(() {
+      todoListesi.removeAt(index);
+      verileriKaydet();
+    });
+  }
+
+  // --- [YENİ] PENCERE AÇAN FONKSİYON ---
+  // Bu fonksiyon çağrılınca ekrana gri bir perde iner ve kutucuk açılır.
+  void pencereAc() {
+    t1.clear(); // Her açılışta temiz olsun
+
+    showDialog(
+      context: context,
+      barrierDismissible:
+          false, // Boşluğa tıklayınca kapanmasın (İlla butona bas)
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Yeni Görev Ekle"),
+
+          // Pencerenin İçeriği
+          content: TextField(
+            controller: t1,
+            autofocus: true, // Klavye otomatik açılsın
+            decoration: const InputDecoration(
+              hintText: "Ne yapacaksın?",
+              icon: Icon(Icons.assignment),
+            ),
+          ),
+
+          // Pencerenin Butonları
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context), // İptal
+              child: const Text("İptal", style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (t1.text.isEmpty) return; // Boşsa işlem yapma
+
+                setState(() {
+                  // Nesne Üretimi
+                  Todo yeniGorev = Todo(
+                    id: DateTime.now().toString(),
+                    title: t1.text,
+                    isCompleted: false,
+                  );
+                  todoListesi.add(yeniGorev);
+                  verileriKaydet(); // Ve Diske Yaz!
+                });
+
+                Navigator.pop(context); // Pencereyi Kapat
+              },
+              child: const Text("Ekle"),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Alışveriş Listesi"),
+        title: const Text("Gelişmiş Todo"),
         backgroundColor: Colors.orange,
       ),
+
+      // --- İŞTE O MEŞHUR YUVARLAK BUTON ---
+      floatingActionButton: FloatingActionButton(
+        onPressed: pencereAc, // Tıklayınca pencereAc fonksiyonu çalışsın
+        backgroundColor: Colors.orange,
+        child: const Icon(Icons.add),
+      ),
+
       body: Column(
         children: [
-          // --- VERİ GİRİŞ ALANI ---
-          Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: TextField(
-              controller: t1, // Kumandayı kutuya bağladık!
-              decoration: const InputDecoration(
-                hintText: "Ne alacaksın?", // Silik ipucu yazısı
-                border: OutlineInputBorder(), // Çerçeve
-              ),
-            ),
-          ),
-
-          // --- EKLEME BUTONU ---
-          ElevatedButton(
-            onPressed: elemanEkle, // Fonksiyonu çağır
-            child: const Text("Listeye Ekle"),
-          ),
-
-          // --- LİSTE GÖSTERİM ALANI ---
+          // BURADAKİ ESKİ TEXTFIELD ARTIK YOK!
           Expanded(
-            // Expanded: "Ekranda kalan boş yerin tamamını bana ver" demektir.
-            child: ListView.builder(
-              // itemCount: Listede kaç eleman varsa o kadar kutu çizeceğim diyor.
-              itemCount: alisverisListesi.length,
+            // Liste boşsa kullanıcıya mesaj verelim
+            child: todoListesi.isEmpty
+                ? const Center(child: Text("Hiç görev yok! Hadi ekle 🎉"))
+                : ListView.builder(
+                    itemCount: todoListesi.length,
+                    itemBuilder: (context, index) {
+                      Todo siradakiGorev = todoListesi[index];
 
-              // itemBuilder: Bu bir FABRİKADIR. Her eleman için tek tek çalışır.
-              // context: Standart bilgi.
-              // index: O an kaçıncı elemanı çiziyoruz? (0, 1, 2...)
-              itemBuilder: (context, index) {
-                // return: Her bir satır için ne çizeyim?
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 5,
-                  ),
-                  child: ListTile(
-                    // --- TIKLAMA ÖZELLİĞİ (YENİ) ---
-                    onTap: () {
-                      // Navigator.push: Yeni sayfayı eskisinin üstüne İT (Push)
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          // Hangi sayfaya gidiyoruz? -> DetaySayfasi
-                          // Yanımıza ne alıyoruz? -> O sıradaki ürünün ismini
-                          builder: (context) => DetaySayfasi(
-                            tiklananUrun: alisverisListesi[index],
+                      // --- DISMISSIBLE (AYNI KODLAR) ---
+                      return Dismissible(
+                        key: Key(siradakiGorev.id),
+                        background: Container(
+                          color: Colors.red,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          child: const Icon(
+                            Icons.delete,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                        ),
+                        direction: DismissDirection.endToStart,
+                        onDismissed: (direction) {
+                          elemanSil(index);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("${siradakiGorev.title} silindi"),
+                            ),
+                          );
+                        },
+                        child: Card(
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 5,
+                          ),
+                          child: ListTile(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => DetaySayfasi(
+                                    tiklananGorev: siradakiGorev,
+                                  ),
+                                ),
+                              );
+                            },
+                            title: Text(
+                              siradakiGorev.title,
+                              style: GoogleFonts.caveat(
+                                fontSize: 24,
+                                decoration: siradakiGorev.isCompleted
+                                    ? TextDecoration.lineThrough
+                                    : TextDecoration.none,
+                                color: siradakiGorev.isCompleted
+                                    ? Colors.grey
+                                    : Colors.black,
+                              ),
+                            ),
+                            leading: Checkbox(
+                              value: siradakiGorev.isCompleted,
+                              onChanged: (bool? veri) {
+                                setState(() {
+                                  siradakiGorev.isCompleted = veri!;
+                                  verileriKaydet();
+                                });
+                              },
+                            ),
                           ),
                         ),
                       );
                     },
-                    // -------------------------------
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.orange.shade100,
-                      child: Text(
-                        "${index + 1}",
-                      ), // Sıra numarası (0'dan başladığı için +1 ekledik)
-                    ),
-                    title: Text(
-                      alisverisListesi[index], // Listeden o sıradaki elemanı alıp yazıyoruz
-                      style: GoogleFonts.caveat(
-                        // Veya .lato, .roboto, .pacifico deneyebilirsin
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.deepPurple,
-                      ),
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.red),
-                      onPressed: () {
-                        // Fonksiyona o anki kutunun numarasını (index) gönderiyoruz
-                        elemanSil(index);
-                      },
-                    ),
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
